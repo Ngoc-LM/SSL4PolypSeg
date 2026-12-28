@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "TriSynNet"
+type: software
+authors:
+  - family-names: Luong
+    given-names: Minh-Ngoc
+  - family-names: Pham
+    given-names: Van-Truong
+    orcid: "https://orcid.org/0000-0003-3489-0569"
+  - family-names: Nguyen
+    given-names: Quang-Huy
+  - family-names: Tran
+    given-names: Thi-Thao
+repository-code: "https://github.com/Ngoc-LM/SSL4PolypSeg"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Beyond decoupled augmentation: Co-designing semantic frequency and deformable mixing for semi-supervised polyp segmentation"
+  authors:
+    - family-names: Luong
+      given-names: Minh-Ngoc
+    - family-names: Pham
+      given-names: Van-Truong
+      orcid: "https://orcid.org/0000-0003-3489-0569"
+    - family-names: Nguyen
+      given-names: Quang-Huy
+    - family-names: Tran
+      given-names: Thi-Thao
+  journal: "Applied Soft Computing"
+  volume: 208
+  start: "117030"
+  year: 2027
+  month: 3
+  doi: 10.1016/j.asoc.2026.117030

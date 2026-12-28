@@ -4,11 +4,16 @@
 
 **Beyond Decoupled Augmentation: Co-Designing Semantic Frequency and Deformable Mixing for Semi-Supervised Polyp Segmentation**
 
+Minh-Ngoc Luong, Van-Truong Pham, Quang-Huy Nguyen, Thi-Thao Tran
+
+*Applied Soft Computing*, vol. 208, 117030, 2027
+
 [![Python](https://img.shields.io/badge/Python-%E2%89%A53.9-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-%E2%89%A52.0-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Lightning](https://img.shields.io/badge/Lightning-%E2%89%A52.0-792EE5?logo=lightning&logoColor=white)](https://lightning.ai/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Status](https://img.shields.io/badge/Paper-Under%20Review-orange.svg)](#citation)
+[![Paper](https://img.shields.io/badge/Paper-Applied%20Soft%20Computing-orange.svg)](https://doi.org/10.1016/j.asoc.2026.117030)
+[![DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.asoc.2026.117030-blue.svg)](https://doi.org/10.1016/j.asoc.2026.117030)
 
 Semi-supervised polyp segmentation in which the spectral augmentation, the deformable mixing, and the consistency loss that supervises them are designed together.
 
@@ -17,7 +22,7 @@ Semi-supervised polyp segmentation in which the spectral augmentation, the defor
 ---
 
 > [!NOTE]
-> This repository accompanies a manuscript under peer review. It contains the implementation of the method; quantitative tables, trained checkpoints, and the final citation entry will be added upon acceptance.
+> This is the official implementation of the paper published in [*Applied Soft Computing*](https://doi.org/10.1016/j.asoc.2026.117030). See [Results](#results) for the main quantitative tables and [Citation](#citation) for the BibTeX entry.
 
 ## Overview
 
@@ -25,7 +30,7 @@ Pixel-level annotation of colonoscopy frames is expensive, so polyp segmentation
 
 | Component | Module | Mechanism | Paired loss term |
 | :-- | :-- | :-- | :-- |
-| **SAFPM**<br/>Semantic-Aware Frequency Profile Matching | `models/safpm.py` | A memory bank of *directional* frequency profiles (Laplacian high-frequency band → FFT → $K$ angular sectors), each keyed by an encoder feature embedding. Softmax attention over the embeddings retrieves a prior for each unlabeled image, which is blended into the amplitude spectrum of its high-frequency band with strength $\gamma_c = 0.05 + 0.15\tanh(d_c)$; the phase is kept. | `LocalAffinityLoss` |
+| **SAFPM**<br/>Semantic-Aware Frequency Profile Matching | `models/safpm.py` | A memory bank of *directional* frequency profiles (Laplacian high-frequency band → FFT → $K$ angular sectors), each keyed by an encoder feature embedding. Softmax attention over the embeddings retrieves a prior for each unlabeled image, which is blended into the amplitude spectrum of its high-frequency band with strength $\gamma_c = 0.05 + 0.15\tanh(d_c)$; the phase is kept. "Semantic" refers to this feature conditioning: the stored profiles are not assumed to correspond to lesion-morphology or tissue categories. | `LocalAffinityLoss` |
 | **D-BioMix**<br/>Deformable Bio-Harmonized Mixing | `models/d_biomix.py` | Pastes a labeled source lesion into an unlabeled target after LAB luminance matching and a sparse $G \times G$ control-point warp (bicubic upsampling), then applies SAFPM harmonization to the composite. The pasted region follows the warped lesion mask rather than a rectangle. | `EdgeAlignmentLoss` |
 | **TriSynergy Loss** | `losses.py` | Curriculum-weighted sum of BCE+Dice, a Local Affinity term designed for spectral perturbation, and an Edge Alignment term on 3×3 Sobel gradients, weighted by an entropy-based reliability mask. | — |
 
@@ -87,7 +92,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-The experiments in the manuscript used PyTorch 2.10.0, PyTorch Lightning 2.6.5 and CUDA 12.8 on a single NVIDIA Tesla T4 (16 GB), in full FP32 precision. The ResNet-34 encoder is initialized with ImageNet weights from `torchvision`, which are downloaded on first use.
+The experiments in the paper used PyTorch 2.10.0, PyTorch Lightning 2.6.5 and CUDA 12.8 on a single NVIDIA Tesla T4 (16 GB), in full FP32 precision. The ResNet-34 encoder is initialized with ImageNet weights from `torchvision`, which are downloaded on first use.
 
 > [!NOTE]
 > In `albumentations` ≥ 2.0, the `var_limit` argument of `GaussNoise` (used in the strong augmentation) is not recognized and the transform falls back to its default noise level. Use the `albumentations` version of your environment consistently when comparing runs.
@@ -136,7 +141,7 @@ The test step prints, per test set, Dice, IoU, Precision and Recall (%), HD95 an
 
 ### Configuration
 
-Defaults in `trisynnet/config.py` follow Section 4.2 and the equations of Section 3 of the manuscript.
+Defaults in `trisynnet/config.py` follow Section 4.2 and the equations of Section 3 of the paper.
 
 | Group | Parameters | Values |
 | :-- | :-- | :-- |
@@ -153,6 +158,7 @@ Defaults in `trisynnet/config.py` follow Section 4.2 and the equations of Sectio
 
 > [!NOTE]
 > **Implementation options.** `--edge_gradient forward_diff` replaces the 3×3 Sobel operator of the Edge Alignment term with forward finite differences, and `--gamma_scale` sets the factor inside $\tanh(\cdot)$ of the adaptive blending strength.
+
 ## Evaluation protocol
 
 `trisynnet/metrics.py` reports region-overlap and boundary-specific metrics on binarized predictions (threshold 0.5), at 256×256.
@@ -168,21 +174,103 @@ When exactly one of prediction and ground truth is empty, HD95 and ASSD are unde
 
 ## Results
 
-Quantitative results on Kvasir-SEG, CVC-ClinicDB, ETIS, CVC-ColonDB, and CVC-300, and trained checkpoints, will be added upon acceptance.
+All methods share the ResNet34-UNet backbone, the data partition above, and the training configuration. Kvasir-SEG and CVC-ClinicDB are held-in test sets; ETIS, CVC-ColonDB, and CVC-300 are held out from training, model selection, and tuning. Cells are **Dice / IoU (%)** for seed 42; bold marks the best and underline the second-best value of each metric.
+
+**10% labeled (129 labeled / 1,161 unlabeled)**
+
+| Method | Kvasir-SEG | CVC-ClinicDB | ETIS | CVC-ColonDB | CVC-300 |
+| :-- | :--: | :--: | :--: | :--: | :--: |
+| Mean Teacher | 85.67 / 77.88 | 78.58 / 69.82 | 66.45 / 57.71 | 72.97 / 63.13 | 86.71 / 78.57 |
+| UAMT | 86.38 / 79.87 | 77.70 / 70.51 | 64.10 / 55.30 | 71.65 / 62.83 | 85.32 / 77.33 |
+| AD-MT | 86.22 / 79.09 | 76.21 / 67.94 | 69.33 / 59.89 | 75.26 / 66.36 | 83.28 / 74.46 |
+| DTC | 81.11 / 71.72 | 70.37 / 61.14 | 52.34 / 43.01 | 66.95 / 57.73 | 84.74 / 75.95 |
+| PH-Net | 87.33 / 80.24 | 80.13 / 72.73 | 68.34 / 57.55 | 75.90 / 66.72 | <ins>87.81</ins> / 80.05 |
+| BAMT | 86.66 / 79.74 | 81.12 / 74.26 | 63.99 / 55.18 | 71.38 / 62.55 | 85.63 / 77.26 |
+| UACLMI | 86.55 / 79.64 | 82.18 / 74.63 | <ins>70.03</ins> / **61.52** | <ins>76.83</ins> / <ins>67.87</ins> | 87.12 / 79.39 |
+| SDS | 88.16 / <ins>81.48</ins> | 81.41 / 74.25 | 66.57 / 57.70 | 74.90 / 66.35 | 85.82 / 77.64 |
+| FPGM | <ins>88.23</ins> / 81.47 | <ins>84.04</ins> / <ins>77.70</ins> | 64.10 / 55.29 | 75.10 / 66.58 | 87.62 / <ins>80.41</ins> |
+| PolypMixNet | 86.71 / 79.68 | 79.19 / 72.50 | 61.89 / 52.44 | 74.91 / 66.20 | 83.06 / 75.09 |
+| **TriSynNet (ours)** | **89.55** / **83.20** | **86.08** / **79.42** | **70.36** / <ins>61.23</ins> | **77.40** / **68.66** | **89.06** / **81.92** |
+
+**5% labeled (64 labeled / 1,226 unlabeled)**
+
+| Method | Kvasir-SEG | CVC-ClinicDB | ETIS | CVC-ColonDB | CVC-300 |
+| :-- | :--: | :--: | :--: | :--: | :--: |
+| Mean Teacher | 84.46 / 77.22 | 78.23 / 71.13 | 63.75 / 55.38 | 72.69 / 63.31 | 85.07 / 76.61 |
+| UAMT | 85.82 / 78.21 | 76.79 / 69.19 | 60.48 / 51.24 | 71.76 / 62.35 | 82.23 / 72.30 |
+| AD-MT | 86.83 / 79.28 | <ins>81.14</ins> / <ins>73.75</ins> | <ins>65.68</ins> / <ins>55.96</ins> | 74.88 / 65.82 | 86.03 / 77.81 |
+| DTC | 80.68 / 71.43 | 72.75 / 63.75 | 51.52 / 42.56 | 66.22 / 55.92 | 83.41 / 74.85 |
+| PH-Net | 86.11 / 78.47 | 78.22 / 69.28 | 63.28 / 53.06 | 70.35 / 60.99 | 85.34 / 76.46 |
+| BAMT | 85.46 / 78.23 | 75.06 / 68.33 | 61.59 / 52.51 | 70.76 / 61.51 | 87.01 / 79.37 |
+| UACLMI | 84.45 / 77.03 | 78.97 / 70.90 | 64.38 / 55.16 | <ins>75.52</ins> / <ins>66.20</ins> | 87.28 / 79.38 |
+| SDS | 86.85 / 79.76 | 77.46 / 70.99 | 59.98 / 51.76 | 71.74 / 63.56 | <ins>87.32</ins> / <ins>80.16</ins> |
+| FPGM | <ins>87.46</ins> / <ins>80.34</ins> | 80.66 / 72.99 | 64.52 / 55.38 | 74.27 / 65.42 | 87.23 / 78.76 |
+| PolypMixNet | 84.75 / 77.13 | 77.20 / 69.70 | 59.93 / 50.17 | 70.56 / 62.02 | 83.43 / 75.67 |
+| **TriSynNet (ours)** | **87.82** / **80.69** | **82.89** / **75.37** | **65.91** / **57.40** | **77.16** / **67.82** | **88.27** / **80.77** |
+
+<details>
+<summary><b>All metrics of TriSynNet</b> (as reported in the paper)</summary>
+
+<br/>
+
+Region metrics in %, HD95 and ASSD in pixels at 256×256.
+
+**10% labeled**
+
+| Test set | Dice | IoU | Precision | Recall | HD95 ↓ | ASSD ↓ | Boundary IoU | Boundary F1 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| Kvasir-SEG | 89.55 | 83.20 | 93.00 | 88.75 | 22.36 | 5.72 | 0.606 | 0.705 |
+| CVC-ClinicDB | 86.08 | 79.42 | 90.92 | 86.51 | 13.70 | 4.12 | 0.617 | 0.712 |
+| ETIS | 70.36 | 61.23 | 70.13 | 79.41 | 43.18 | 15.51 | 0.487 | 0.548 |
+| CVC-ColonDB | 77.40 | 68.66 | 81.54 | 81.38 | 27.77 | 10.47 | 0.502 | 0.539 |
+| CVC-300 | 89.06 | 81.92 | 86.72 | 94.06 | 14.53 | 4.05 | 0.661 | 0.754 |
+
+**5% labeled**
+
+| Test set | Dice | IoU | Precision | Recall | HD95 ↓ | ASSD ↓ | Boundary IoU | Boundary F1 |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| Kvasir-SEG | 87.82 | 80.69 | 92.22 | 86.17 | 23.84 | 6.44 | 0.555 | 0.635 |
+| CVC-ClinicDB | 82.89 | 75.37 | 89.70 | 80.99 | 25.56 | 8.77 | 0.570 | 0.647 |
+| ETIS | 65.91 | 57.40 | 75.45 | 69.54 | 39.59 | 14.27 | 0.450 | 0.501 |
+| CVC-ColonDB | 77.16 | 67.82 | 83.98 | 77.50 | 28.91 | 10.01 | 0.487 | 0.531 |
+| CVC-300 | 88.27 | 80.77 | 86.82 | 92.50 | 13.86 | 4.02 | 0.637 | 0.712 |
+
+</details>
+
+**Variability across seeds.** On Kvasir-SEG with 10% labeled data, over five seeds (42, 123, 2024, 777, 3407), the mean ± SD of Dice is 89.37 ± 0.14 for TriSynNet, 88.35 ± 0.26 for FPGM, 88.01 ± 0.39 for SDS, and 86.99 ± 0.67 for UACLMI.
+
+**Component ablation** (Dice / IoU in %, 10% labeled, seed 42):
+
+| SAFPM | D-BioMix | TriSynergy | Kvasir-SEG | CVC-ClinicDB | ETIS |
+| :--: | :--: | :--: | :--: | :--: | :--: |
+| | | | 85.67 / 77.88 | 78.58 / 69.82 | 66.45 / 57.71 |
+| ✓ | | | 87.86 / 80.90 | 85.03 / 77.72 | 69.06 / 60.03 |
+| ✓ | ✓ | | 88.52 / 81.58 | 85.41 / 78.12 | 69.41 / 60.29 |
+| ✓ | ✓ | ✓ | **89.55** / **83.20** | **86.08** / **79.42** | **70.36** / **61.23** |
+
+In a five-seed factorial study on Kvasir-SEG (10% labeled), each component added alone increases Dice, while the 95% confidence intervals of the interactions in the three tested pairings include zero. "Co-design" therefore describes how the loss terms are formulated, not a measured synergy. See the paper for the full analysis.
+
+Trained checkpoints are not included in this repository yet.
 
 ## Citation
 
-The final entry will be added once the manuscript is accepted; until then, please cite the repository:
+If you find this work useful, please cite:
 
 ```bibtex
-@misc{trisynnet2026,
-  title        = {Beyond Decoupled Augmentation: Co-Designing Semantic Frequency and Deformable Mixing for Semi-Supervised Polyp Segmentation},
-  author       = {{TriSynNet Authors}},
-  year         = {2026},
-  howpublished = {\url{https://github.com/Ngoc-LM/SSL4PolypSeg}},
-  note         = {Manuscript under review}
+@article{luong2027trisynnet,
+  title   = {Beyond decoupled augmentation: Co-designing semantic frequency and deformable mixing for semi-supervised polyp segmentation},
+  author  = {Luong, Minh-Ngoc and Pham, Van-Truong and Nguyen, Quang-Huy and Tran, Thi-Thao},
+  journal = {Applied Soft Computing},
+  volume  = {208},
+  pages   = {117030},
+  year    = {2027},
+  doi     = {10.1016/j.asoc.2026.117030}
 }
 ```
+
+## Acknowledgments
+
+This research is funded by the Vietnam National Foundation for Science and Technology Development (NAFOSTED) under grant number 102.05-2025.22.
 
 ## License
 
